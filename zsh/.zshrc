@@ -193,6 +193,10 @@ fi
 # multishell symlink dir each run, so a cached copy would break version switching.
 eval "$(fnm env --use-on-cd --shell zsh)"
 
+# mise after fnm: in a repo with a mise.toml (gigover), mise puts its tools
+# first on PATH; everywhere else fnm still picks the node.
+command -v mise >/dev/null && eval "$(mise activate zsh)"
+
 export PATH=$PATH:$HOME/go/bin
 
 # try.rb shell integration (inlined -- `try.rb init` spawns ruby, ~100ms per shell)
