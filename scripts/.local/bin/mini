@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Offload Claude tasks to the always-on Mac mini over Rex.
+#   mini "prompt"          new task in the same project dir on the mini (one Rex session per task)
+#   mini -y "prompt"       same, with --dangerously-skip-permissions
+#   mini ls                list tasks (Rex sessions) on the mini
+#   mini peek <task> [n]   last n lines (default 40) of the task's terminal
+#   mini kill <task>       end the task's session
+set -euo pipefail
+
+HOST=${MINI_HOST:-mini}
+rex() { command rex -S "$HOST" "$@"; }
+
+slug() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' \
+    | cut -d- -f1-4 | sed 's/^-*//; s/-*$//'
+}
+
+first_block() {
+  rex session inspect "$1" --json | jq -er '.windows[0].focused_block_id'
+}
+
+cmd_new() {
+  local mode=(--permission-mode auto)
+  if [[ ${1:-} == -y ]]; then mode=(--dangerously-skip-permissions); shift; fi
+  local prompt=${1:?usage: mini [-y] \"prompt\"}
+  local name; name="$(slug "$prompt")-$(date +%H%M)"
+  local rel=${PWD#"$HOME"}; rel=${rel#/}
+
+  rex new "$name" --json -- zsh -lc '
+    cd ~/"$1" 2>/dev/null || { echo "mini: ~/$1 not found here, running in ~"; cd ~; }
+    exec ~/.local/bin/claude -n "$2" "${@:4}" "$3"
+  ' _ "$rel" "$name" "$prompt" "${mode[@]}" | jq -r '"started \(.session_id) on '"$HOST"'"'
+  echo "task: $name   (mini peek $name · open it in Rex or the Claude app)"
+}
+
+case ${1:-} in
+  ""|-h|--help) sed -n '2,7p' "$0" ;;
+  ls)   rex ls ;;
+  peek) rex capture -s "$2" -b "$(first_block "$2")" --trim | tail -n "${3:-40}" ;;
+  kill) rex kill "$2" ;;
+  *)    cmd_new "$@" ;;
+esac

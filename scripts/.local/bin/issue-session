@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Open (or focus) a Claude session in Rex for a GitHub issue.
+#   issue-session <local|mini> <owner/repo> <number> [repo-path]
+# local: session on this Mac, Claude reads the issue and proposes a plan first.
+# mini:  session on the Mac mini running /do (implement → PR), cloning the repo if missing.
+# One session per issue per host; a second call focuses the existing one.
+set -euo pipefail
+
+host=${1:?usage: issue-session <local|mini> <owner/repo> <number> [repo-path]}
+repo=${2:?owner/repo required}
+num=${3:?issue number required}
+path=${4:-}
+
+rx() { if [[ $host == local ]]; then command rex "$@"; else command rex -S "$host" "$@"; fi; }
+die() { echo "issue-session: $*" >&2; exit 1; }
+
+[[ -n $path ]] || path=$HOME/personal/${repo#*/}
+path=${path/#\~/$HOME}
+rel=${path#"$HOME/"}
+key="$repo#$num"
+
+if [[ $host != local ]]; then
+  command rex hosts check --json | jq -e --arg h "$host" \
+    'any(.hosts[]; .label == $h and .status == "reachable")' >/dev/null \
+    || die "host '$host' is not reachable; not starting the session locally instead"
+fi
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}/issue-session
+reg=$state/$host.json
+mkdir -p "$state"; [[ -f $reg ]] || echo '{}' > "$reg"
+
+live=$(rx ls --json | jq -c '[.sessions[].session_id]')
+jq --argjson live "$live" 'with_entries(select(.key as $k | $live | index($k)))' "$reg" > "$reg.tmp" && command mv -f "$reg.tmp" "$reg"
+
+focus() {
+  local client
+  client=$(rx client ls --json | jq -r '[.clients[] | select(.info.kind == "app" and .connection_state == "connected")][0].client_id // empty')
+  [[ -n $client ]] || { echo "session $1 on $host (no connected Rex app to focus)"; return; }
+  rx -C "$client" do session.select "session_id=$1" >/dev/null && echo "focused $key on $host"
+}
+
+existing=$(jq -r --arg k "$key" 'to_entries[] | select(.value == $k) | .key' "$reg" | head -1)
+if [[ -n $existing ]]; then focus "$existing"; exit 0; fi
+
+title=$(gh issue view "$num" -R "$repo" --json title -q .title)
+slug=$(printf '%s' "$title" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -d- -f1-4 | sed 's/^-*//; s/-*$//')
+label="gh-${repo#*/}-$num-$slug"
+
+if [[ $host == local ]]; then
+  [[ -d $path ]] || die "no checkout at $path (set repoPaths in ~/.config/gh-dash/config.yml)"
+  prompt="GitHub issue $key: $title
+https://github.com/$repo/issues/$num
+
+Read the full issue and its comments with \`gh issue view $num -R $repo --comments\`, summarize what's needed, then propose a plan before changing anything."
+  out=$(rx new "$label" -c "$path" --interactive --json -- claude -n "$label" "$prompt")
+else
+  out=$(rx new "$label" --json -- zsh -lc '
+    if [[ ! -d ~/$1 ]]; then echo "cloning $2 into ~/$1"; gh repo clone "$2" ~/"$1" || exit 1; fi
+    cd ~/"$1" && exec ~/.local/bin/claude -n "$3" --permission-mode auto "/do $4"
+  ' _ "$rel" "$repo" "$label" "$key")
+fi
+
+sid=$(jq -er .session_id <<<"$out")
+jq --arg s "$sid" --arg k "$key" '.[$s] = $k' "$reg" > "$reg.tmp" && command mv -f "$reg.tmp" "$reg"
+echo "started $label on $host"
+focus "$sid"
