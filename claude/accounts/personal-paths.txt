@@ -1,0 +1,4 @@
+# Paths under ~/work that use the PERSONAL account (globs, relative to $HOME)
+work/gigover
+work/gigover/*
+work/gigover-*

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Account router: under ~/work → work account (~/.claude-work), else personal (~/.claude).
+# An explicit CLAUDE_CONFIG_DIR always wins.
+set -euo pipefail
+
+self=$(cd "$(dirname "$0")" && pwd)
+
+real=""
+[[ -x $HOME/.local/bin/claude ]] && real=$HOME/.local/bin/claude
+if [[ -z $real ]]; then
+  while IFS= read -r candidate; do
+    [[ $(cd "$(dirname "$candidate")" && pwd) == "$self" ]] && continue
+    [[ $candidate == */mise/* ]] && continue
+    real=$candidate && break
+  done < <(which -a claude)
+fi
+[[ -z $real ]] && { echo "claude router: real claude binary not found" >&2; exit 127; }
+
+personal_exception() {
+  local rel=${PWD#"$HOME/"} pat
+  while IFS= read -r pat; do
+    [[ -z $pat || $pat == \#* ]] && continue
+    [[ $rel == $pat ]] && return 0
+  done < "$HOME/dotfiles/claude/accounts/personal-paths.txt"
+  return 1
+}
+
+account=${CLAUDE_ACCOUNT:-}
+if [[ -z $account ]]; then
+  account=personal
+  [[ $PWD/ == "$HOME/work/"* ]] && ! personal_exception && account=work
+fi
+
+if [[ -z ${CLAUDE_CONFIG_DIR:-} && $account == work ]]; then
+  "$HOME/dotfiles/claude/accounts/sync-work.sh"
+  export CLAUDE_CONFIG_DIR=$HOME/.claude-work
+fi
+
+exec "$real" "$@"

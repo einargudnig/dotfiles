@@ -1,0 +1,16 @@
+{
+  "enabledPlugins": {
+    "maul-brand@maul-brand": true,
+    "maul-core@maul-core": true,
+    "typesafe@typesafe-ai": true,
+    "vercel@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "maul-brand": { "source": { "source": "github", "repo": "maul-is/maul-brand" } },
+    "maul-core": { "source": { "source": "github", "repo": "maul-is/maul-core" } },
+    "typesafe-ai": { "source": { "source": "github", "repo": "typesafe-ai/skills" } }
+  },
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/context-bar:~/.claude/mods/pr-details:~/.claude/mods/agent-panel:~/.claude/mods/maul-order"
+  }
+}

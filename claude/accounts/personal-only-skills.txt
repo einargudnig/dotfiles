@@ -1,0 +1,5 @@
+# Skills in the shared dir that the work account must NOT get (one name or glob per line)
+mail-*
+daily-focus
+pp-whoop
+todo

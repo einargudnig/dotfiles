@@ -79,7 +79,8 @@ alias hds='hunk diff --staged'   # what a commit would capture
 alias hsh='hunk show'            # last commit, or `hsh <ref>`
 
 # --- Aliases: Claude / scripts -----------------------------------------------
-alias csd='claude --dangerously-skip-permissions'
+alias csd='CLAUDE_ACCOUNT=personal claude --dangerously-skip-permissions'
+alias csdw='CLAUDE_ACCOUNT=work claude --dangerously-skip-permissions'
 alias cl='tmux-claude-picker'
 alias report='~/dotfiles/scripts/daily-report.sh'
 alias kill-port='~/dotfiles/scripts/kill-port.sh'
@@ -389,3 +390,6 @@ case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$P
 
 # opencode
 export PATH="$HOME/.opencode/bin:$PATH"
+
+# Claude account router: ~/work → ~/.claude-work (Maul), else ~/.claude (personal)
+export PATH="$HOME/dotfiles/claude/accounts/bin:$PATH"
