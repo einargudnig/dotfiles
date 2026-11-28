@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Account router: under ~/work → work account (~/.claude-work), else personal (~/.claude).
-# An explicit CLAUDE_CONFIG_DIR always wins.
+# An explicit CLAUDE_CONFIG_DIR always wins, then CLAUDE_ACCOUNT, then ~/.config/claude-account (per machine).
 set -euo pipefail
 
 self=$(cd "$(dirname "$0")" && pwd)
@@ -26,6 +26,7 @@ personal_exception() {
 }
 
 account=${CLAUDE_ACCOUNT:-}
+[[ -z $account && -r $HOME/.config/claude-account ]] && account=$(<"$HOME/.config/claude-account")
 if [[ -z $account ]]; then
   account=personal
   [[ $PWD/ == "$HOME/work/"* ]] && ! personal_exception && account=work
