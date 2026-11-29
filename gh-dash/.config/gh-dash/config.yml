@@ -9,6 +9,12 @@ prSections:
     filters: is:open involves:@me -author:@me
     type: null
 issuesSections:
+  - title: All mine
+    filters: is:open owner:einargudnig
+  - title: gigover
+    filters: is:open repo:einargudnig/gigover
+  - title: Maul
+    filters: is:open org:maul-is involves:@me
   - title: My Issues
     filters: is:open author:@me
   - title: Assigned
@@ -54,10 +60,34 @@ defaults:
   refetchIntervalMinutes: 30
 keybindings:
   universal: []
-  issues: []
+  issues:
+    - key: e
+      name: Claude session here
+      command: issue-session local {{.RepoName}} {{.IssueNumber}} {{.RepoPath}}
+    - key: m
+      name: Claude /do on mini
+      command: issue-session mini {{.RepoName}} {{.IssueNumber}} {{.RepoPath}}
   prs: []
   branches: []
-repoPaths: {}
+repoPaths:
+  einargudnig/gigover: ~/work/gigover
+  einargudnig/maul-rr7: ~/work/maul-rr7
+  einargudnig/maul-cli-v2: ~/work/maul-cli
+  einargudnig/asana-rex-tui: ~/work/asana-tui
+  einargudnig/ro: ~/personal/ró
+  einargudnig/crafting: ~/personal/craft
+  einargudnig/einar-os-outreach: ~/personal/outreach
+  einargudnig/hvalfjardargong-traffic: ~/personal/tunnel-traffic-app
+  einargudnig/hyrox-is-vefur: ~/personal/hyrox-is
+  einargudnig/sol-og-bjor: ~/personal/sunny-beer-app
+  einargudnig/verktaka-einkunn: ~/personal/verktaka-val
+  einargudnig/writings: ~/personal/writing
+  einargudnig/*: ~/personal/*
+  maul-is/foodie-web: ~/work/maul-foodie-web
+  maul-is/admin-web: ~/work/maul-admin-web
+  maul-is/kitchen-web: ~/work/maul-kitchen-web
+  maul-is/maul-backend: ~/work/maul-backend
+  maul-is/*: ~/work/*
 theme:
   colors:
     text:
