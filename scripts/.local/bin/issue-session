@@ -14,7 +14,20 @@ path=${4:-}
 rx() { if [[ $host == local ]]; then command rex "$@"; else command rex -S "$host" "$@"; fi; }
 die() { echo "issue-session: $*" >&2; exit 1; }
 
-[[ -n $path ]] || path=$HOME/personal/${repo#*/}
+# repo → checkout: explicit arg, else ~/.config/issue-session/repos ("owner/repo<TAB>path",
+# "owner/*<TAB>~/dir/*" wildcards, first match wins), else ~/personal/<repo>.
+lookup_path() {
+  local map=${XDG_CONFIG_HOME:-$HOME/.config}/issue-session/repos pat dir
+  [[ -r $map ]] || return 1
+  while IFS=$'\t' read -r pat dir; do
+    [[ -z $pat || $pat == \#* ]] && continue
+    if [[ $pat == "$repo" ]]; then echo "$dir"; return 0; fi
+    if [[ $pat == */\* && ${repo%%/*} == "${pat%%/*}" ]]; then echo "${dir%\*}${repo#*/}"; return 0; fi
+  done < "$map"
+  return 1
+}
+
+[[ -n $path ]] || path=$(lookup_path) || path=$HOME/personal/${repo#*/}
 path=${path/#\~/$HOME}
 rel=${path#"$HOME/"}
 key="$repo#$num"

@@ -4,7 +4,7 @@ TARGET := $(HOME)
 UNAME  := $(shell uname -s)
 
 # Packages whose target paths exist on any Unix.
-PACKAGES_COMMON := claude gh-dash ghostty ghui herdr hunk linters nvim pi scripts \
+PACKAGES_COMMON := claude gh-dash ghostty ghui herdr hunk issue-session linters nvim pi scripts \
                    spotify-player tmux wezterm yazi zsh
 
 # macOS-only: aerospace, herdr-app and karabiner are desktop mac apps; cursor and lazygit install
